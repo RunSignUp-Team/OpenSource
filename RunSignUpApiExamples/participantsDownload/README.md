@@ -4,51 +4,125 @@ Examples of [`GET /race/:race_id/participants`](https://runsignup.com/API/race/:
 macOS, Linux and Windows. The Node.js, Python and PHP examples need no extra packages. All of them read credentials from
 a file, so that secrets stay out of the command line, your shell history and Git.
 
-## 1. Add your credentials
+## 1. Get your credentials
 
-Copy the sample for the tool you use, then fill in the copy with a text editor. Git ignores the copies.
-
-| | curl, shell and PowerShell | Node.js, Python and PHP |
-| --- | --- | --- |
-| macOS, Linux | `cp curl.sample.cfg curl.cfg && chmod 600 curl.cfg` | `cp credentials.sample.json credentials.json && chmod 600 credentials.json` |
-| Windows | `copy curl.sample.cfg curl.cfg` | `copy credentials.sample.json credentials.json` |
-
-`chmod 600` stops other users of the computer from reading the file. On Windows, keep the folder inside your user folder.
-
-Both pairs of credentials come from the [API Keys page](https://runsignup.com/API/ApiKeys):
+Both pairs come from the [API Keys page](https://runsignup.com/API/ApiKeys):
 
 - **API key and secret** give access to your races.
 - **API caller token and password** say who is calling. They are
   [required from January 1, 2027](https://runsignup.com/API/ChangeLog), as is the `api.runsignup.com` host name. The token
   looks like `<id>.<token>`.
 
-For an API v2 key, `curl.sample.cfg` shows the lines to change. In `credentials.json`, replace `api_key` with
-`rsu_api_key`, and move the secret from `params` to `headers` as `X-RSU-API-SECRET`.
-
 ## 2. Run it
 
-Replace `123` with a race ID and `456` with an event ID. For several events use a list, such as `"456,789"`.
+Open the instructions for your system. Copy the sample file for the tool you use, fill in the copy with a text editor, then
+run one of the commands. Git ignores the copies. Replace `123` with a race ID and `456` with an event ID, or with a list such
+as `"456,789"`.
 
-These get every participant, and save them as `participants.json`:
+<details>
+<summary><b>Windows</b></summary>
 
-| | Command | Needs |
-| --- | --- | --- |
-| Node.js, all systems | `node participants.mjs 123 456` | Node.js 18+ |
-| Python, all systems | `python3 participants.py 123 456` (Windows: `py`) | Python 3.8+ |
-| PHP, all systems | `php participants.php 123 456` | PHP with the curl extension |
-| Shell, macOS and Linux | `sh participants.sh 123 456` | curl, [jq](https://jqlang.org/download/) |
-| PowerShell, Windows | `powershell -ExecutionPolicy Bypass -File participants.ps1 123 "456"` | Nothing else on Windows 10 (version 1803) or later |
-| PowerShell, macOS and Linux | `pwsh -File participants.ps1 123 "456"` | curl, [PowerShell 7+](https://aka.ms/powershell) |
+Use Command Prompt, and keep the folder inside your user folder so that other users cannot read your credentials.
 
-The API sends participants in pages, currently of up to 2,500. The scripts ask for page 1, 2, 3 and so on until a page is
-empty, so they keep working if the limit changes.
+**PowerShell** comes with Windows, and so does curl since Windows 10 (version 1803), so there is nothing to install. Fill in `curl.cfg`:
 
-For one page as CSV, curl is enough. CSV leaves out some data, such as question responses:
+```bat
+copy curl.sample.cfg curl.cfg
+notepad curl.cfg
+```
 
-| | |
-| --- | --- |
-| macOS, Linux | `curl -K curl.cfg -o participants.csv "https://api.runsignup.com/rest/race/123/participants?event_id=456&results_per_page=2500&format=csv"` |
-| Windows | `curl.exe -K curl.cfg -o participants.csv "https://api.runsignup.com/rest/race/123/participants?event_id=456&results_per_page=2500&format=csv"` |
+Save it, then run:
+
+```bat
+powershell -ExecutionPolicy Bypass -File participants.ps1 123 "456"
+```
+
+`-ExecutionPolicy Bypass` lets PowerShell run the script. It applies to that one run only.
+
+**Node.js 18+, Python 3.8+ or PHP:** fill in `credentials.json`:
+
+```bat
+copy credentials.sample.json credentials.json
+notepad credentials.json
+```
+
+Save it, then run the line for your language:
+
+```bat
+node participants.mjs 123 456
+py participants.py 123 456
+php participants.php 123 456
+```
+
+If PHP says that `curl_init` is undefined, remove the `;` before `extension=curl` in `php.ini`.
+
+**One page as CSV, with only curl:**
+
+```bat
+curl.exe -K curl.cfg -o participants.csv "https://api.runsignup.com/rest/race/123/participants?event_id=456&results_per_page=2500&format=csv"
+```
+
+In PowerShell, type `curl.exe`, because plain `curl` is an alias for `Invoke-WebRequest`. Save with `-o`, not `>`, because
+Windows PowerShell re-encodes redirected output.
+
+</details>
+
+<details>
+<summary><b>macOS and Linux</b></summary>
+
+`chmod 600` stops other users of the computer from reading your credentials.
+
+**Node.js 18+, Python 3.8+ or PHP:** fill in `credentials.json`:
+
+```sh
+cp credentials.sample.json credentials.json
+chmod 600 credentials.json
+```
+
+Then run the line for your language:
+
+```sh
+node participants.mjs 123 456
+python3 participants.py 123 456
+php participants.php 123 456
+```
+
+- **Python on macOS:** if you see `CERTIFICATE_VERIFY_FAILED`, run `Install Certificates.command` from the Python folder in
+  Applications.
+- **PHP on macOS:** install it with `brew install php`.
+- **PHP on Linux:** if `curl_init` is undefined, install `php-curl`.
+
+**Shell or PowerShell:** fill in `curl.cfg`:
+
+```sh
+cp curl.sample.cfg curl.cfg
+chmod 600 curl.cfg
+```
+
+Then run one of these. The first needs curl and [jq](https://jqlang.org/download/), and the second needs curl and
+[PowerShell 7+](https://aka.ms/powershell):
+
+```sh
+sh participants.sh 123 456
+pwsh -File participants.ps1 123 "456"
+```
+
+**One page as CSV, with only curl:**
+
+```sh
+curl -K curl.cfg -o participants.csv "https://api.runsignup.com/rest/race/123/participants?event_id=456&results_per_page=2500&format=csv"
+```
+
+</details>
+
+The scripts get every participant, and save them as `participants.json`. The API sends participants in pages, currently of up
+to 2,500. The scripts ask for page 1, 2, 3 and so on until a page is empty, so they keep working if the limit changes.
+
+CSV leaves out some data, such as question responses. In any URL on the command line, keep the quotes, because `&` has a
+special meaning in every shell.
+
+**API v2 key:** `curl.sample.cfg` shows the lines to change. In `credentials.json`, replace `api_key` with `rsu_api_key`, and
+move the secret from `params` to `headers` as `X-RSU-API-SECRET`.
 
 ### Sending the secret as a header
 
@@ -79,18 +153,6 @@ Errors can arrive with HTTP status 200. The scripts print them. With the single 
 | 17, `Invalid API caller credentials` | The caller token or password is wrong |
 
 See the [full list of error codes](https://runsignup.com/API/ErrorCodes).
-
-## Platform differences
-
-- **Windows:** type `curl.exe`. In Windows PowerShell, plain `curl` is an alias for `Invoke-WebRequest`.
-- **Windows:** `-ExecutionPolicy Bypass` lets PowerShell run the script. It applies to that one run only.
-- **Windows:** save with `-o`, not `>`, because Windows PowerShell re-encodes redirected output.
-- **All:** keep the quotes around the URL, because `&` has a special meaning in every shell.
-- **Installing curl:** macOS and Windows 10 (version 1803) or later include it. On Linux, use your package manager.
-- **Python on macOS:** if you see `CERTIFICATE_VERIFY_FAILED`, run `Install Certificates.command` from the Python folder in
-  Applications.
-- **PHP:** if `curl_init` is undefined, turn on the curl extension. On Linux, install `php-curl`. On Windows, remove the `;`
-  before `extension=curl` in `php.ini`. macOS does not include PHP, so use `brew install php`.
 
 ## Good to know
 
