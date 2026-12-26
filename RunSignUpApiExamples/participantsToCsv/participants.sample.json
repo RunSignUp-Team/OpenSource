@@ -1,0 +1,32 @@
+[
+  {
+    "registration_id": 1, "bib_num": 101,
+    "user": {"first_name": "Ana", "last_name": "Sample", "address": {"city": "Sampletown", "state": "NJ"}},
+    "question_responses": [
+      {"question_id": 1, "question_text": "School", "response": "High", "response_id": 11},
+      {"question_id": 2, "question_text": "Grade", "responses": ["10th"], "response_ids": [21]},
+      {"question_id": 3, "question_text": "Staff", "response": "No"}
+    ]
+  },
+  {
+    "registration_id": 2, "bib_num": 102,
+    "user": {"first_name": "Ben", "last_name": "Example", "address": {"city": "Sampletown", "state": "NJ"}},
+    "question_responses": [
+      {"question_id": 1, "question_text": "School", "response": "None", "response_id": 13},
+      {"question_id": 3, "question_text": "Staff", "response": "Yes"}
+    ]
+  },
+  {
+    "registration_id": 3, "bib_num": null,
+    "user": {"first_name": "Zoë", "last_name": "Test, Jr.", "address": {"city": "Sampletown", "state": "NJ"}},
+    "question_responses": [
+      {"question_id": 1, "question_text": "School", "responses": ["High", "Middle"], "response_ids": [11, 12]},
+      {"question_id": 2, "question_text": "Grade", "responses": ["9th"], "response_ids": [20]},
+      {"question_id": 3, "question_text": "Staff", "response": "No"}
+    ]
+  },
+  {
+    "registration_id": 4, "bib_num": 104,
+    "user": {"first_name": "Sam", "last_name": "Mock", "address": {"city": "Sampletown", "state": "NJ"}}
+  }
+]

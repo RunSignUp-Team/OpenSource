@@ -15,6 +15,11 @@ resultsApiTest3.php
 --------------------------------------------------------------------------------
 Demonstrates recalculating the division placements for a result set.
 
+participantsToCsv/
+--------------------------------------------------------------------------------
+Examples of converting participants from JSON to CSV, including the answers to
+custom questions. See its README.md.
+
 clubInfo.php
 --------------------------------------------------------------------------------
 Simple example of getting club information.
