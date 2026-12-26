@@ -1,46 +1,54 @@
-#Requires -Version 7
+#Requires -Version 5.1
 # Usage: ./to-csv.ps1
 # Converts participants.json to participants.csv
 $ErrorActionPreference = 'Stop'
 
-function Get-Text($Element) { $Element.ValueKind -eq 'String' ? $Element.GetString() : ($Element.ValueKind -in 'Null', 'Undefined' ? '' : $Element.GetRawText()) }
+function Get-Text($Value) {
+	if ($Value -is [bool]) { return "$Value".ToLower() }
+	if ($Value -is [datetime]) { return $Value.ToString('yyyy-MM-ddTHH:mm:ssK') } # PowerShell 7 turns this format into a date
+	"$Value"
+}
 
 # The order and number of questions differ per person, so name them by ID, not position.
 # Several answers come as a list called "responses", and one answer as "response".
 function Add-Questions($List, $Row) {
-	foreach ($question in $List.EnumerateArray()) {
-		$field = @{}
-		foreach ($item in $question.EnumerateObject()) { $field[$item.Name] = $item.Value }
-		$answers = $field['responses']?.ValueKind -eq 'Array' ? $field['responses'].EnumerateArray() : @($field['response'])
-		$Row["question_responses.Q$(Get-Text $field['question_id']) $(Get-Text $field['question_text'])"] = ($answers | Where-Object { $_ } | ForEach-Object { Get-Text $_ }) -join '; '
+	foreach ($question in $List) {
+		$answers = if ($question.responses -is [array]) { $question.responses } else { $question.response }
+		$texts = foreach ($answer in $answers) { if ($null -ne $answer) { Get-Text $answer } }
+		$Row["question_responses.Q$($question.question_id) $($question.question_text)"] = $texts -join '; '
 	}
 }
 
 # Nested values get a column each, such as user.address.city
-function Add-Values($Element, [string]$Path, $Row) {
-	switch ($Element.ValueKind) {
-		'Object' {
-			foreach ($item in $Element.EnumerateObject()) {
-				if (-not $Path -and $item.Name -eq 'question_responses' -and $item.Value.ValueKind -eq 'Array') { Add-Questions $item.Value $Row }
-				else { Add-Values $item.Value ($Path ? "$Path.$($item.Name)" : $item.Name) $Row }
-			}
+function Add-Values($Value, [string]$Path, $Row) {
+	if ($Value -is [System.Management.Automation.PSCustomObject]) {
+		foreach ($item in $Value.PSObject.Properties) {
+			if (-not $Path -and $item.Name -eq 'question_responses' -and $item.Value -is [array]) { Add-Questions $item.Value $Row }
+			elseif ($Path) { Add-Values $item.Value "$Path.$($item.Name)" $Row }
+			else { Add-Values $item.Value $item.Name $Row }
 		}
-		'Array' { $i = 0; foreach ($item in $Element.EnumerateArray()) { Add-Values $item "$Path.$i" $Row; $i++ } }
-		default { $Row[$Path] = Get-Text $Element }
+	} elseif ($Value -is [array]) {
+		for ($i = 0; $i -lt $Value.Count; $i++) { Add-Values $Value[$i] "$Path.$i" $Row }
+	} else {
+		$Row[$Path] = Get-Text $Value
 	}
 }
-function Join-Line($Values) { ($Values | ForEach-Object { '"' + "$_".Replace('"', '""') + '"' }) -join ',' }
 
-$json = [System.Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText("$PWD/participants.json"))
-$columns = [System.Collections.Specialized.OrderedDictionary]::new()
-$rows = foreach ($participant in $json.RootElement.EnumerateArray()) {
-	$row = [System.Collections.Generic.Dictionary[string, string]]::new()
+function Join-Line($Values) { @(foreach ($value in $Values) { '"' + "$value".Replace('"', '""') + '"' }) -join ',' }
+
+$participants = ConvertFrom-Json ([IO.File]::ReadAllText("$PWD/participants.json"))
+$columns = New-Object System.Collections.Specialized.OrderedDictionary
+$rows = New-Object System.Collections.Generic.List[object]
+foreach ($participant in $participants) {
+	$row = New-Object System.Collections.Specialized.OrderedDictionary
 	Add-Values $participant '' $row
-	foreach ($key in $row.Keys) { $columns[$key] = $true }
-	$row
+	foreach ($name in $row.Keys) { $columns[$name] = $true }
+	$rows.Add($row)
 }
-$lines = @(Join-Line $columns.Keys) + @(foreach ($row in $rows) { Join-Line ($columns.Keys | ForEach-Object { $row.ContainsKey($_) ? $row[$_] : '' }) })
+$lines = New-Object System.Collections.Generic.List[string]
+$lines.Add((Join-Line $columns.Keys))
+foreach ($row in $rows) { $lines.Add((Join-Line @(foreach ($name in $columns.Keys) { "$($row[$name])" }))) }
 
 # The byte order mark ($true) tells Excel that the file is UTF-8
-[IO.File]::WriteAllLines("$PWD/participants.csv", [string[]]$lines, [Text.UTF8Encoding]::new($true))
-"Saved $(@($rows).Count) rows to participants.csv"
+[IO.File]::WriteAllLines("$PWD/participants.csv", $lines, (New-Object System.Text.UTF8Encoding $true))
+"Saved $($rows.Count) rows to participants.csv"

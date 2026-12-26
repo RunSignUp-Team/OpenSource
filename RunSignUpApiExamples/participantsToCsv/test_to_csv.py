@@ -15,8 +15,10 @@ import unittest
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
-COMMANDS = re.findall(r"`((?:node|python3|pwsh|jq) [^`]*to[-_]csv\.[^`]*)`", (SOURCE / "README.md").read_text(encoding="utf-8"))
+COMMANDS = re.findall(r"`((?:node|python3|pwsh|powershell|jq) [^`]*to[-_]csv\.[^`]*)`", (SOURCE / "README.md").read_text(encoding="utf-8"))
 COMMANDS = [command for command in COMMANDS if "test_" not in command]
+OTHER_SYSTEM = "pwsh" if os.name == "nt" else "powershell"  # Windows comes with powershell. Other systems have pwsh.
+COMMANDS = [command for command in COMMANDS if command.split()[0] != OTHER_SYSTEM]
 if os.name == "nt":  # The README says to use py
     COMMANDS = [re.sub(r"^python3 ", "py ", command) for command in COMMANDS]
 

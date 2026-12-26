@@ -30,10 +30,12 @@ Then run one of these. They all save the same rows and columns to `participants.
 | --- | --- | --- |
 | Node.js, all systems | `node to-csv.mjs` | Node.js 18+ |
 | Python, all systems | `python3 to_csv.py` (Windows: `py`) | Python 3.8+ |
-| PowerShell, all systems | `pwsh -File to-csv.ps1` | [PowerShell 7+](https://aka.ms/powershell) |
+| PowerShell, Windows | `powershell -ExecutionPolicy Bypass -File to-csv.ps1` | Nothing else on Windows 10 or 11 |
+| PowerShell, macOS and Linux | `pwsh -File to-csv.ps1` | [PowerShell 7+](https://aka.ms/powershell) |
 | jq, all systems | `jq -r -f to-csv.jq participants.json > participants.csv` | [jq](https://jqlang.org/download/) |
 
 On Windows, run the jq command in Command Prompt, because Windows PowerShell re-encodes redirected output.
+`-ExecutionPolicy Bypass` lets PowerShell run the script, for that one run only.
 
 ## How questions work
 
