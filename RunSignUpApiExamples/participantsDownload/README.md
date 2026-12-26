@@ -24,7 +24,8 @@ as `"456,789"`.
 
 Use Command Prompt, and keep the folder inside your user folder so that other users cannot read your credentials.
 
-**PowerShell** comes with Windows, and so does curl since Windows 10 (version 1803), so there is nothing to install. Fill in `curl.cfg`:
+**PowerShell** comes with Windows, and so does curl since Windows 10 (version 1803), so there is nothing to install.
+Fill in `curl.cfg`:
 
 ```bat
 copy curl.sample.cfg curl.cfg
@@ -164,3 +165,12 @@ See the [full list of error codes](https://runsignup.com/API/ErrorCodes).
 - Do not use these credentials in a web page, where visitors could read them, and keep `credentials.json` out of any folder
   that a web server publishes.
 - Downloads contain personal details. Git ignores them here, but store and share them with care.
+
+## Test it
+
+`test_participants.py` runs the commands above against a fake API with made-up participants. It needs no RunSignup account, and
+skips tools that are not installed:
+
+| macOS, Linux | Windows |
+| --- | --- |
+| `python3 test_participants.py` | `py test_participants.py` |
