@@ -37,7 +37,8 @@ These get every participant, and save them as `participants.json`:
 | Python, all systems | `python3 participants.py 123 456` (Windows: `py`) | Python 3.8+ |
 | PHP, all systems | `php participants.php 123 456` | PHP with the curl extension |
 | Shell, macOS and Linux | `sh participants.sh 123 456` | curl, [jq](https://jqlang.org/download/) |
-| PowerShell, all systems | `pwsh -File participants.ps1 123 "456"` | curl, [PowerShell 7+](https://aka.ms/powershell) |
+| PowerShell, Windows | `powershell -ExecutionPolicy Bypass -File participants.ps1 123 "456"` | Nothing else on Windows 10 (version 1803) or later |
+| PowerShell, macOS and Linux | `pwsh -File participants.ps1 123 "456"` | curl, [PowerShell 7+](https://aka.ms/powershell) |
 
 The API sends participants in pages, currently of up to 2,500. The scripts ask for page 1, 2, 3 and so on until a page is
 empty, so they keep working if the limit changes.
@@ -74,7 +75,7 @@ Errors can arrive with HTTP status 200. The scripts print them. With the single 
 | Error | Meaning |
 | --- | --- |
 | 6, `Key authentication failed` | The API key or secret is wrong, or a legacy key was sent as a v2 key |
-| 7, `Permission Denied` | The key has no access to this race |
+| 7, `Permission Denied` | The key has no access to this race. If you have keys for several accounts, try the next one |
 | 17, `Invalid API caller credentials` | The caller token or password is wrong |
 
 See the [full list of error codes](https://runsignup.com/API/ErrorCodes).
@@ -82,6 +83,7 @@ See the [full list of error codes](https://runsignup.com/API/ErrorCodes).
 ## Platform differences
 
 - **Windows:** type `curl.exe`. In Windows PowerShell, plain `curl` is an alias for `Invoke-WebRequest`.
+- **Windows:** `-ExecutionPolicy Bypass` lets PowerShell run the script. It applies to that one run only.
 - **Windows:** save with `-o`, not `>`, because Windows PowerShell re-encodes redirected output.
 - **All:** keep the quotes around the URL, because `&` has a special meaning in every shell.
 - **Installing curl:** macOS and Windows 10 (version 1803) or later include it. On Linux, use your package manager.

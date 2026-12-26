@@ -1,4 +1,4 @@
-#Requires -Version 7
+#Requires -Version 5.1
 # Get every page with curl, and combine them into participants.json
 # Usage: ./participants.ps1 RACE_ID "EVENT_ID,EVENT_ID"
 param(
@@ -7,13 +7,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $pageSize = 2500 # The most that the API allows now. A lower limit works too.
-$rows = [System.Collections.Generic.List[string]]::new()
+$curl = if ($env:OS -eq 'Windows_NT') { 'curl.exe' } else { 'curl' } # In Windows PowerShell, plain curl is something else
+$rows = New-Object System.Collections.Generic.List[string]
 $file = New-TemporaryFile
 
 try {
 	$page = 1
 	do {
-		curl -K curl.cfg -o $file "https://api.runsignup.com/rest/race/$RaceId/participants?event_id=$EventIds&page=$page&results_per_page=$pageSize&format=json&supports_nb=T&include_questions=T"
+		& $curl -K curl.cfg -o $file "https://api.runsignup.com/rest/race/$RaceId/participants?event_id=$EventIds&page=$page&results_per_page=$pageSize&format=json&supports_nb=T&include_questions=T"
 		if ($LASTEXITCODE -ne 0) { throw "curl failed with exit code $LASTEXITCODE" }
 		$text = [IO.File]::ReadAllText($file)
 
@@ -22,11 +23,9 @@ try {
 
 		# The response is a list with one entry per event
 		$count = 0
-		foreach ($entry in [System.Text.Json.JsonDocument]::Parse($text).RootElement.EnumerateArray()) {
-			$list = $entry.EnumerateObject() | Where-Object Name -EQ 'participants'
-			if ($list.Value.ValueKind -eq 'Array') {
-				foreach ($row in $list.Value.EnumerateArray()) { $rows.Add($row.GetRawText()); $count++ }
-			}
+		$entries = ConvertFrom-Json $text
+		foreach ($entry in $entries) {
+			foreach ($row in $entry.participants) { $rows.Add((ConvertTo-Json $row -Depth 100 -Compress)); $count++ }
 		}
 		$page++
 	} while ($count -gt 0) # Get pages until one is empty
