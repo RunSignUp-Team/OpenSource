@@ -1,0 +1,4 @@
+# These contain participants' personal details
+participants.csv
+participants.json
+__pycache__/
