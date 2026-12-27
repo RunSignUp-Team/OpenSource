@@ -168,9 +168,10 @@ See the [full list of error codes](https://runsignup.com/API/ErrorCodes).
 
 ## Test it
 
-`test_participants.py` runs the commands above against a fake API with made-up participants. It needs no RunSignup account, and
-skips tools that are not installed:
+The tests run the commands above against a fake API with made-up participants, so they need no RunSignup account:
 
 | macOS, Linux | Windows |
 | --- | --- |
-| `python3 test_participants.py` | `py test_participants.py` |
+| `python3 tests/test_participants.py` | `py tests\test_participants.py` |
+
+See [tests/README.md](tests/README.md) for more.

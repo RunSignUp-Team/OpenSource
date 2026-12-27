@@ -1,8 +1,8 @@
 """Run the commands in README.md against a fake API with made-up participants.
 
-Usage: python3 test_participants.py
+Usage: python3 tests/test_participants.py
 
-Needs no RunSignup account, and only this computer can reach the fake API. Skips the tools that are not installed.
+Needs no RunSignup account. Skips the tools that are not installed.
 """
 import json
 import os
@@ -12,84 +12,19 @@ import subprocess
 import tempfile
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
-SOURCE = Path(__file__).resolve().parent
-WINDOWS = os.name == "nt"
+from fake_api import CALLER, KEY, PASSWORD, SECRET, V2_KEY, V2_SECRET, FakeApi, create_server
+from made_up_people import PARTICIPANTS
+from readme_commands import COMMANDS, CURL, DOWNLOAD, EXAMPLES, SETUP, WINDOWS
+
 API = "https://api.runsignup.com/rest"
-
-# Characters that need encoding in a URL show whether the examples encode them
-KEY, SECRET, V2_KEY, V2_SECRET = "test+key", "test&secret", "test-v2-key", "test-v2-secret"
-CALLER, PASSWORD = "1.test-token", "test-password"
-
-EVENTS = {"456": 6000, "789": 10, "2500": 2500, "0": 0}  # Event ID: number of participants
-PARTICIPANTS = {event_id: [{
-    "registration_id": int(event_id) * 10000 + n,
-    "event_id": int(event_id),
-    "bib_num": None if n % 5 == 0 else n,
-    "user": {"first_name": "Zoë", "last_name": 'O\'Test, "Jr."', "address": {"city": "Sampletown"}},
-    "question_responses": [{"question_id": 1, "response": "Yes"}] if n % 3 == 0 else [],
-} for n in range(count)] for event_id, count in EVENTS.items()}
-
-
-class FakeApi(BaseHTTPRequestHandler):
-    limit = 2500
-
-    def do_GET(self):
-        url = urlparse(self.path)
-        # The real API can also send errors with HTTP status 200
-        body = self.respond(url.path, {name: values[0] for name, values in parse_qs(url.query).items()})
-        body = (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode()
-        self.send_response(200)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def respond(self, path, query):
-        def error(code, message):
-            return {"error": {"error_code": code, "error_msg": message}}
-
-        if (query.get("rsu_api_reg"), self.headers.get("X-RSU-API-REG-SECRET")) != (CALLER, PASSWORD):
-            return error(17, "Invalid API caller credentials.")
-        legacy = (query.get("api_key"), query.get("api_secret")) == (KEY, SECRET)
-        v2 = (query.get("rsu_api_key"), self.headers.get("X-RSU-API-SECRET")) == (V2_KEY, V2_SECRET)
-        if not legacy and not v2:
-            return error(6, "Key authentication failed")
-        if path != "/rest/race/123/participants":
-            return error(7, "Permission Denied")
-
-        event_ids = query["event_id"].split(",")
-        size = min(int(query.get("results_per_page", 50)), self.limit)
-        start = (int(query.get("page", 1)) - 1) * size
-        rows = [row for event_id in event_ids for row in PARTICIPANTS[event_id]][start:start + size]
-        if query.get("format") == "csv":
-            return "Registration ID\n" + "".join(f"{row['registration_id']}\n" for row in rows)
-        return [{"event": {"event_id": int(event_id)},
-                 "participants": [row for row in rows if row["event_id"] == int(event_id)]} for event_id in event_ids]
-
-    def log_message(self, *args):
-        pass
-
-
-def readme_commands():
-    """Return the commands in the README's section for this system."""
-    text = (SOURCE / "README.md").read_text(encoding="utf-8")
-    section = text.split(f"<summary><b>{'Windows' if WINDOWS else 'macOS and Linux'}</b></summary>")[1].split("</details>")[0]
-    return [line for block in re.findall(r"```\w+\n(.*?)```", section, flags=re.S) for line in block.splitlines()]
-
-
-COMMANDS = readme_commands()
-SETUP = [command for command in COMMANDS if command.startswith(("cp ", "copy ", "chmod "))]
-CURL = [command for command in COMMANDS if command.startswith("curl")]
-DOWNLOAD = [command for command in COMMANDS if re.search(r"participants\.(mjs|py|php|sh|ps1) ", command)]
 
 
 class DownloadTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeApi)
+        cls.server = create_server()
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base_url = f"http://127.0.0.1:{cls.server.server_port}/rest"
 
@@ -104,7 +39,7 @@ class DownloadTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
-        for file in [*SOURCE.glob("participants.*"), *SOURCE.glob("*.sample.*")]:
+        for file in [*EXAMPLES.glob("participants.*"), *EXAMPLES.glob("*.sample.*")]:
             if file.suffix not in (".csv", ".json") or ".sample" in file.name:
                 shutil.copy(file, self.folder)
         for file in self.folder.glob("participants.*"):
