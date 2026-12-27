@@ -1,6 +1,6 @@
 """Run the commands in README.md on made-up participants, and check the CSV files.
 
-Usage: python3 test_to_csv.py
+Usage: python3 tests/test_to_csv.py
 
 Skips the tools that are not installed.
 """
@@ -14,8 +14,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent
-COMMANDS = re.findall(r"`((?:node|python3|pwsh|powershell|jq) [^`]*to[-_]csv\.[^`]*)`", (SOURCE / "README.md").read_text(encoding="utf-8"))
+EXAMPLES = Path(__file__).resolve().parent.parent
+COMMANDS = re.findall(r"`((?:node|python3|pwsh|powershell|jq) [^`]*to[-_]csv\.[^`]*)`", (EXAMPLES / "README.md").read_text(encoding="utf-8"))
 COMMANDS = [command for command in COMMANDS if "test_" not in command]
 OTHER_SYSTEM = "pwsh" if os.name == "nt" else "powershell"  # Windows comes with powershell. Other systems have pwsh.
 COMMANDS = [command for command in COMMANDS if command.split()[0] != OTHER_SYSTEM]
@@ -40,7 +40,7 @@ class ConvertTest(unittest.TestCase):
             with self.subTest(command), tempfile.TemporaryDirectory() as folder:
                 if not shutil.which(command.split()[0]):
                     self.skipTest(f"{command.split()[0]} is not installed")
-                for file in SOURCE.glob("to*csv.*"):
+                for file in EXAMPLES.glob("to*csv.*"):
                     shutil.copy(file, folder)
                 (Path(folder) / "participants.json").write_text(json.dumps(participants), encoding="utf-8")
                 result = subprocess.run(command, shell=True, cwd=folder, timeout=120,
@@ -67,7 +67,7 @@ class ConvertTest(unittest.TestCase):
             grades = [(row["user.first_name"], row["question_responses.Q2 Grade"]) for row in rows]
             self.assertEqual(grades, [("Ana", "10th"), ("Ben", ""), ("Zoë", "9th"), ("Sam", "")])
 
-        self.convert(json.loads((SOURCE / "participants.sample.json").read_text(encoding="utf-8")), check)
+        self.convert(json.loads((EXAMPLES / "participants.sample.json").read_text(encoding="utf-8")), check)
 
     def test_other_values(self):
         self.convert([{"id": 1, "bib": None, "paid": True, "fee": 1.5, "user": {"name": 'Zoë "Z", Jr.', "city": "東京"}},

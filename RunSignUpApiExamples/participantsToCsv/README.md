@@ -71,8 +71,10 @@ between several answers.
 
 ## Test it
 
-`test_to_csv.py` runs the commands above on made-up participants, and skips tools that are not installed:
+The tests run the commands above on made-up participants, so they need no RunSignup account:
 
 | macOS, Linux | Windows |
 | --- | --- |
-| `python3 test_to_csv.py` | `py test_to_csv.py` |
+| `python3 tests/test_to_csv.py` | `py tests\test_to_csv.py` |
+
+See [tests/README.md](tests/README.md) for more.
