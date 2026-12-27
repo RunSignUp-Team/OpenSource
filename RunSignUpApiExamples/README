@@ -22,3 +22,8 @@ Simple example of getting club information.
 clubInfo2.php
 --------------------------------------------------------------------------------
 Simple example of getting club information without using RunSignupRestClient.
+
+participantsDownload/
+--------------------------------------------------------------------------------
+Examples of downloading participants with curl, Node.js, Python, PHP and
+PowerShell, including API caller registration. See its README.md.
